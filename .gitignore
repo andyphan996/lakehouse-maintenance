@@ -1,0 +1,15 @@
+# Mật khẩu và cấu hình riêng
+.env
+
+# Môi trường Python
+.venv/
+__pycache__/
+*.pyc
+
+# File của hệ điều hành và editor
+.DS_Store
+Thumbs.db
+.vscode/
+
+CLAUDE.md
+exercises/

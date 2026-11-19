@@ -1,0 +1,3 @@
+# Script và file chạy trong container phải dùng xuống dòng kiểu Linux
+*.sh       text eol=lf
+Dockerfile text eol=lf
