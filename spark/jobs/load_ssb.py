@@ -1,8 +1,9 @@
 import sys
 from pyspark.sql import SparkSession
 
-SF = sys.argv[1] if len(sys.argv) > 1 else "1"
+SF = sys.argv[1] if len(sys.argv) > 1 else "10"
 SRC = f"/data/ssb/sf{SF}"
+SCHEMA = "ssb" if SF == "1" else f"ssb_sf{SF}"
 
 SCHEMAS = {
     "customer": """
@@ -32,14 +33,14 @@ SCHEMAS = {
 }
 
 spark = SparkSession.builder.appName(f"load-ssb-sf{SF}").getOrCreate()
-spark.sql("CREATE NAMESPACE IF NOT EXISTS lakehouse.ssb")
+spark.sql(f"CREATE NAMESPACE IF NOT EXISTS lakehouse.{SCHEMA}")
 
 for name, schema in SCHEMAS.items():
     df = (spark.read
           .option("sep", "|")
           .schema(schema)
           .csv(f"{SRC}/{name}.tbl"))
-    df.writeTo(f"lakehouse.ssb.{name}").createOrReplace()
-    print(name, spark.table(f"lakehouse.ssb.{name}").count())
+    df.writeTo(f"lakehouse.{SCHEMA}.{name}").createOrReplace()
+    print(name, spark.table(f"lakehouse.{SCHEMA}.{name}").count())
 
 spark.stop()

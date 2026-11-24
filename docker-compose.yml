@@ -64,6 +64,7 @@ services:
   trino:
     image: trinodb/trino:484
     container_name: trino
+    mem_limit: 9g
     ports:
       - "8081:8080"
     depends_on:

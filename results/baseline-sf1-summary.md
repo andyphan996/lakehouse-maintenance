@@ -29,4 +29,4 @@ Ban đầu chọn 2× (0.776 s). Đổi sang 1,5× ngày 2026-11-19 vì mức ch
 ## Ghi chú về bộ đo
 
 - Bản đầu của bộ đo chỉ có 1 vòng khởi động. Lần chạy đầu tiên sau khi Trino nghỉ cần khoảng 6 vòng mới ổn định (vòng 1 mất 7,4 s so với khoảng 3,4 s lúc ổn định), làm p95 lên 0.635 s và mức dao động giữa các lần đo lên khoảng 54%. Tăng lên 3 vòng khởi động đưa mức dao động về khoảng 4%.
-- Các file `baseline-sf1.csv`, `baseline-sf1-run2.csv`, `baseline-sf1-run3.csv` là kết quả của bộ đo cũ (1 vòng khởi động), không dùng để tính p95 nền.
+- Log của các lần đo bằng bộ đo cũ (1 vòng khởi động) không được giữ lại; chúng không dùng để tính p95 nền.

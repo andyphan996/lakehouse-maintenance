@@ -7,6 +7,7 @@ import argparse
 
 # thêm tham số
 parser = argparse.ArgumentParser()
+parser.add_argument("--schema",default='ssb')
 parser.add_argument("--label", required=True)
 parser.add_argument("--rounds", type=int, default=10)
 parser.add_argument("--out", required=True)
@@ -22,7 +23,7 @@ conn = trino.dbapi.connect(
     port=8081,
     user='bench',
     catalog='lakehouse',
-    schema='ssb'
+    schema= args.schema
 )
 cur = conn.cursor()
 QUERIES_DIR = Path(__file__).parent / "queries"

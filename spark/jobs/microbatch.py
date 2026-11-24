@@ -108,6 +108,28 @@ def merge_batch(spark, table, batch):
 
     return duration, snapshot_ids
 
+
+# compaction
+def compact(spark, table, target_mb):
+    t0 = time.perf_counter()
+    try :
+        spark.sql(f"""
+            Call lakehouse.system.rewrite_data_files(
+                table => '{table}',
+                options => map(
+                    'target-file-size-bytes', '{int(target_mb * 1024 * 1024)}',      
+                    'delete-file-threshold', '1',
+                    'remove-dangling-deletes', 'true'
+                )
+            )
+
+        """).collect()
+        status,error  = "ok", ""
+    except Exception as e:
+        status, error = "error",str(e).splitlines()[0][:300]
+    return time.perf_counter() - t0, status, error
+
+
 # đọc metatdata để check chỉ số sức khoẻ
 def table_health(spark, table):
     files = spark.sql(f"""
@@ -141,7 +163,7 @@ def dry_run(spark, table, batch_id, batch_size, ratios):
 LOG_COLS = [
     "label", "batch_id", "batch_date", "start_ts", "merge_s", "batch_s", "status", "error",
     "snapshot_id", "data_files", "delete_files", "data_records", "deleted_records",
-    "avg_data_file_mb", "snapshots",
+    "avg_data_file_mb", "snapshots","compact_s", "compact_status",
 ]
 
 
@@ -174,6 +196,11 @@ def run(spark, args):
                 # make_batch cache các mẫu; dọn sau mỗi batch để bộ nhớ không tăng dần
                 spark.catalog.clearCache()
 
+            compact_s, compact_status = None, ""
+            if args.compact_every > 0 and batch_id % args.compact_every == 0:
+                compact_s, compact_status, compact_error = compact(spark, table= args.table, target_mb= args.compact_target_mb)
+                print(f"compaction {compact_s:.1f}s {compact_status} {compact_error}")
+
             health = table_health(spark, args.table)
             batch_s = time.monotonic() - t0
             writer.writerow([
@@ -181,6 +208,7 @@ def run(spark, args):
                 None if merge_s is None else round(merge_s, 3), round(batch_s, 3), status, error,
                 snapshot_id, health["data_files"], health["delete_files"], health["data_records"],
                 health["deleted_records"], round(health["avg_data_file_mb"] or 0, 3), health["snapshots"],
+                None if compact_s is None else round(compact_s, 3), compact_status,
             ])
             fh.flush()
             merge_txt = "-" if merge_s is None else f"{merge_s:.1f}s"
@@ -206,6 +234,11 @@ if __name__ == "__main__":
     parser.add_argument("--log", default="/results/microbatch.csv")
     parser.add_argument("--dry-run", action="store_true",
                         help="chỉ tạo batch --start-batch và in kiểm tra, không ghi vào bảng")
+
+    parser.add_argument("--compact-every", type=int, default= 0 ,
+                        help="chạy compaction sau mỗi N batch; 0 = không compaction")
+    parser.add_argument("--compact-target-mb", type=int, default= 32)
+
     args = parser.parse_args()
 
     spark = SparkSession.builder.appName(f"microbatch-{args.label}").getOrCreate()
@@ -217,5 +250,7 @@ if __name__ == "__main__":
         run(spark, args)
 
     spark.stop()
+
+
 
 
